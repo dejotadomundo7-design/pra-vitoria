@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vitoria, isso aqui é pra você</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Abre com calma e com o som ligado.">
+<meta property="og:title" content="Vitoria, isso aqui é pra você">
+<meta property="og:description" content="Abre com calma e com o som ligado.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://dejotadomundo7-design.github.io/pra-vitoria/capa.jpg">
+<meta name="theme-color" content="#9CCBF5">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌺</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ameixa: #3b1240;
+    --petala: #fff6f4;
+    --tinta: var(--ameixa);
+    --fundo-botao: var(--ameixa);
+    --texto-botao: var(--petala);
+  }
+  body.noite {
+    --tinta: var(--petala);
+    --fundo-botao: var(--petala);
+    --texto-botao: var(--ameixa);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #9ccbf5;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body { font-family: Figtree, system-ui, sans-serif; color: var(--tinta); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
+  canvas:focus-visible { box-shadow: inset 0 0 0 4px var(--ameixa); }
+
+  #nome {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 26px);
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    pointer-events: none;
+    transition: opacity .8s;
+  }
+  #nome span {
+    width: 22px; height: 30px;
+    display: grid; place-items: center;
+    font: 24px/1 "Yeseva One", Georgia, serif;
+    position: relative;
+    color: var(--ameixa);
+  }
+  #nome span::before {
+    content: "";
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--ameixa);
+    opacity: .35;
+    transition: transform .3s;
+  }
+  #nome span.aberta::before { transform: scale(0); }
+  #nome span i { font-style: normal; transform: scale(0); transition: transform .7s cubic-bezier(.3,1.9,.5,1); }
+  #nome span.aberta i { transform: scale(1); }
+
+  #fala {
+    position: fixed;
+    top: 13%;
+    left: 50%;
+    width: min(88vw, 620px);
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    transition: opacity .45s;
+  }
+  #fala.some { opacity: 0; }
+  #fala h1 {
+    font: 400 clamp(1.7rem, 7.2vw, 2.9rem)/1.18 "Yeseva One", Georgia, serif;
+    text-wrap: balance;
+  }
+  #fala p {
+    margin: 14px auto 0;
+    max-width: 34ch;
+    font-size: clamp(1rem, 4.2vw, 1.15rem);
+    font-weight: 500;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  body[data-fase="nome"] #fala { top: 37%; }
+  body[data-fase="coracao"] #fala { top: 8%; }
+  body[data-fase="pergunta"] #fala { top: 20%; }
+  body[data-fase="fim"] #fala { top: 9%; }
+  body:not([data-fase="flores"]) #nome { opacity: 0; }
+
+  #acoes {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 30px);
+    transform: translateX(-50%);
+    width: min(86vw, 380px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: opacity .5s;
+  }
+  #acoes:empty { display: none; }
+  #acoes button, #acoes a {
+    font: 600 1.08rem/1.2 Figtree, system-ui, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    padding: 17px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fundo-botao);
+    color: var(--texto-botao);
+    cursor: pointer;
+    transition: transform .35s cubic-bezier(.3,1.7,.5,1);
+    animation: chega .6s cubic-bezier(.2,1.4,.4,1) backwards;
+  }
+  #acoes button:active, #acoes a:active { transform: scale(.96); }
+  #acoes .leve { background: rgba(59,18,64,.78); color: var(--petala); }
+  #acoes :focus-visible, #som:focus-visible { outline: 3px solid #ffc531; outline-offset: 3px; }
+  @keyframes chega { from { opacity: 0; transform: translateY(24px); } }
+
+  #som {
+    position: fixed;
+    right: 10px;
+    top: calc(env(safe-area-inset-top) + 18px);
+    width: 44px; height: 44px;
+    border: 0; background: none;
+    color: var(--tinta);
+    cursor: pointer;
+    z-index: 2;
+  }
+  #som svg { width: 22px; height: 22px; display: block; margin: auto; }
+  #som[aria-pressed="false"] .ondas { display: none; }
+  #som[aria-pressed="true"] .corte { display: none; }
+
+  @media (max-height: 560px) {
+    #fala h1 { font-size: 1.5rem; }
+    #fala { top: 16%; }
+    #acoes { flex-direction: row; justify-content: center; width: auto; bottom: 14px; }
+    #acoes button, #acoes a { white-space: nowrap; padding: 13px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #acoes button, #acoes a { animation: none; }
+  }
+</style>
+</head>
+<body data-fase="inicio">
+<canvas id="c" tabindex="0" role="button" aria-label="Jardim. Toque para plantar uma flor."></canvas>
+<div id="nome" aria-hidden="true"></div>
+<div id="fala" aria-live="polite"></div>
+<div id="acoes"></div>
+<button id="som" aria-label="Som" aria-pressed="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>
+    <path class="ondas" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>
+    <path class="corte" d="M16 9.5l5 5M21 9.5l-5 5"/>
+  </svg>
+</button>
+
+<script>
+/* ---------- textos: é só mexer aqui ---------- */
+const NOME = "Vitoria";
+const ASSINATURA = "Dejota";
+const FRASES = [
+  "Você chegou, e o resto do dia virou o tempo que falta pra falar contigo.",
+  "Imagino o futuro e você já está lá, antes de eu terminar de pensar.",
+  "Tem o seu sorriso, e tem todas as outras coisas bonitas. Nessa ordem.",
+  "O mundo inteiro pode olhar pra você. Sorte a minha é ser pra quem você olha de volta.",
+  "Rio sozinho lembrando de alguma coisa que você falou.",
+  "Invento qualquer desculpa pra ouvir a sua voz mais cinco minutos.",
+  "Amo você. Era isso que eu queria dizer desde a primeira flor."
+];
+
+/* ---------- base ---------- */
+const $ = s => document.querySelector(s);
+const cv = $("#c"); let ctx = cv.getContext("2d");
+const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAU = Math.PI * 2;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join()})`; };
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+let W, H, dpr, grama = [], estrelas = [];
+let fase = "inicio", hora = 0, horaAlvo = 0, tempo = 0;
+const flores = [], soltas = [];
+let petalas = [];
+const dedo = { x: -999, y: -999, baixo: false };
+
+const chao = x => H * .77 + Math.sin(x / W * 4 + .6) * H * .014;
+
+function medir() {
+  const w0 = W, h0 = H;
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const n = Math.round(clamp(W / 1.1, 320, 900));
+  grama = Array.from({ length: n }, () => {
+    const x = rnd(-5, W + 5), p = Math.random();
+    return { x, y: chao(x) + 4 + p * (H * .24), h: rnd(9, 22) * (.7 + p * .9), c: Math.random(), f: rnd(0, 6), p };
+  }).sort((a, b) => a.y - b.y);
+  estrelas = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H * .62, r: rnd(.5, 1.7), f: rnd(0, 6) }));
+  if (w0) for (const f of flores) { f.x *= W / w0; f.y *= H / h0; }
+  if (petalas.length) (fase === "nome" ? alvosNome : alvosCoracao)();
+}
+
+/* ---------- flores ---------- */
+const ESPECIES = [
+  { n: 5,  l: 40, w: 25, forma: "onda",  a: "#c4155f", b: "#ff7fb0", miolo: "#8d0c42", pistilo: "#ffd34d" },
+  { n: 18, l: 37, w: 7,  forma: "ponta", a: "#f39a0b", b: "#ffd53a", miolo: "#5b2d12", raio: 14 },
+  { n: 13, l: 36, w: 7,  forma: "redonda", a: "#f3dfe8", b: "#ffffff", miolo: "#ffb820", raio: 9 },
+  { n: 9,  l: 37, w: 15, forma: "redonda", a: "#e3432f", b: "#ff9d84", miolo: "#c93323", camadas: 3, raio: 4 },
+  { n: 5,  l: 35, w: 20, forma: "redonda", a: "#5b2fc0", b: "#a98bff", miolo: "#ffd34d", raio: 6 },
+  { n: 6,  l: 43, w: 13, forma: "ponta", a: "#ff6a1a", b: "#ffb36b", miolo: "#a83a05", pistilo: "#7a2503" },
+  { n: 14, l: 40, w: 10, forma: "ponta", a: "#a30d2d", b: "#f2385a", miolo: "#7c0820", camadas: 3, raio: 4 }
+];
+const CORES = ["#ff7fb0", "#ffd53a", "#ffffff", "#ff9d84", "#a98bff", "#ffb36b", "#f2385a"];
+
+function petala(e, l, w) {
+  ctx.beginPath(); ctx.moveTo(0, 0);
+  if (e.forma === "ponta") {
+    ctx.bezierCurveTo(w, -l * .3, w * .8, -l * .72, 0, -l);
+    ctx.bezierCurveTo(-w * .8, -l * .72, -w, -l * .3, 0, 0);
+  } else if (e.forma === "onda") {
+    ctx.bezierCurveTo(w * .7, -l * .2, w * 1.25, -l * .85, w * .45, -l * .98);
+    ctx.quadraticCurveTo(w * .2, -l * 1.02, 0, -l * .9);
+    ctx.quadraticCurveTo(-w * .2, -l * 1.02, -w * .45, -l * .98);
+    ctx.bezierCurveTo(-w * 1.25, -l * .85, -w * .7, -l * .2, 0, 0);
+  } else {
+    ctx.bezierCurveTo(w * .8, -l * .2, w * 1.35, -l, 0, -l);
+    ctx.bezierCurveTo(-w * 1.35, -l, -w * .8, -l * .2, 0, 0);
+  }
+  ctx.fill();
+}
+
+const mola = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 + Math.pow(2, -9 * t) * Math.sin((t * 8 - .75) * TAU / 3);
+
+function desenhaFlor(f) {
+  const e = f.e, s = f.s;
+  const caule = clamp(f.idade / .9, 0, 1), cs = 1 - Math.pow(1 - caule, 3);
+  const vento = calmo ? 0 : Math.sin(tempo * 1.1 + f.x * .012 + f.fase) * 5 * s + f.toque;
+  const hx = f.x + f.incl * cs + vento * cs, hy = f.y - f.h * cs;
+  f.hx = hx; f.hy = hy;
+  ctx.strokeStyle = "#2c7a45"; ctx.lineWidth = 3.6 * s; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(f.x, f.y);
+  ctx.quadraticCurveTo(f.x - f.incl * .4, f.y - f.h * cs * .55, hx, hy); ctx.stroke();
+  if (cs > .5 && f.h > 40) {
+    const k = clamp((cs - .5) * 2, 0, 1);
+    ctx.fillStyle = "#37934f";
+    for (const d of [1, -1]) {
+      ctx.save();
+      ctx.translate(lerp(f.x, hx, .3) - f.incl * .12, f.y - f.h * cs * (d > 0 ? .34 : .24));
+      ctx.rotate(d * 1.05 + vento * .01); ctx.scale(s * k, s * k);
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(9, -9, 8, -24, 0, -32); ctx.bezierCurveTo(-8, -24, -9, -9, 0, 0);
+      ctx.fill(); ctx.restore();
+    }
+  }
+  const abre = f.idade - .65;
+  if (abre <= 0) return;
+  if (!f.estourou) { f.estourou = true; if (f.grande) estouro(hx, hy, e); }
+  ctx.save();
+  ctx.translate(hx, hy); ctx.rotate(f.rot + vento * .012); ctx.scale(s * f.t, s * f.t * .94);
+  if (!f.grande || abre > 2.4) {
+    const m = f.grande ? 1 : mola(clamp(abre / 1.1, 0, 1));
+    ctx.scale(m, m); ctx.drawImage(pronta(e), -50, -50, 100, 100);
+  } else cabeca(e, abre);
+  ctx.restore();
+}
+
+function pronta(e) {
+  if (e.img) return e.img;
+  const o = document.createElement("canvas"); o.width = o.height = 300;
+  const antes = ctx; ctx = o.getContext("2d"); ctx.scale(3, 3); ctx.translate(50, 50);
+  e.grad = null; cabeca(e, 9); ctx = antes; e.grad = null;
+  return e.img = o;
+}
+
+function cabeca(e, abre) {
+  if (!e.grad) {
+    e.grad = ctx.createLinearGradient(0, 0, 0, -e.l);
+    e.grad.addColorStop(.1, e.a); e.grad.addColorStop(1, e.b);
+  }
+  const camadas = e.camadas || 1;
+  for (let c = 0; c < camadas; c++) {
+    const n = Math.round(e.n * (1 - c * .24)), k = 1 - c * .29;
+    for (let i = 0; i < n; i++) {
+      const m = mola(clamp((abre - c * .12 - i * .02) / 1.1, 0, 1));
+      if (m <= 0) continue;
+      ctx.save(); ctx.rotate(i / n * TAU + c * .35); ctx.scale(m * k, m * k);
+      ctx.fillStyle = "rgba(59,18,64,.12)"; petala(e, e.l * 1.025, e.w * 1.1);
+      ctx.fillStyle = e.grad; petala(e, e.l, e.w);
+      ctx.restore();
+    }
+  }
+  const mi = clamp(abre / .5, 0, 1);
+  ctx.fillStyle = e.miolo; ctx.beginPath(); ctx.arc(0, 0, (e.raio || 6) * mi, 0, TAU); ctx.fill();
+  if (e.raio > 12) {
+    ctx.fillStyle = "#8d5424";
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.39996, r = Math.sqrt(i / 26) * 11.5 * mi;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 1.1, 0, TAU); ctx.fill();
+    }
+  }
+  if (e.pistilo) {
+    ctx.strokeStyle = ctx.fillStyle = e.pistilo; ctx.lineWidth = 1.6;
+    for (let i = -2; i <= 2; i++) {
+      const a = i * .3 - .5, r = 21 * mi;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a) * r, -Math.cos(a) * r); ctx.stroke();
+      ctx.beginPath(); ctx.arc(Math.sin(a) * r, -Math.cos(a) * r, 2.3, 0, TAU); ctx.fill();
+    }
+  }
+}
+
+function plantar(x, y, especie, grande) {
+  const g = chao(x);
+  y = clamp(y, g + 8, H * .95);
+  const prof = (y - g) / (H - g);
+  if (grande) {
+    const vaga = x0 => x0 > 34 && x0 < W - 34 && flores.every(f => !f.grande || Math.abs(f.x - x0) > Math.min(W * .115, 90));
+    for (let k = 0; k < W / 6; k++) {
+      if (vaga(x + k * 6)) { x += k * 6; break; }
+      if (vaga(x - k * 6)) { x -= k * 6; break; }
+    }
+  }
+  const tela = clamp(Math.min(W / 390, H / 760), .8, 1.35);
+  flores.push({
+    x, y, e: ESPECIES[especie], grande, idade: 0, toque: 0,
+    s: tela * (.82 + prof * .4), t: grande ? 1 : rnd(.38, .55),
+    h: (grande ? rnd(.15, .235) * H : rnd(.05, .1) * H) + prof * H * .06,
+    incl: rnd(-14, 14), rot: rnd(-.4, .4), fase: rnd(0, 6)
+  });
+  flores.sort((a, b) => a.y - b.y);
+}
+
+function estouro(x, y, e) {
+  for (let i = 0; i < 14; i++) {
+    const a = rnd(0, TAU), v = rnd(60, 190);
+    soltas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, r: rnd(0, 6), vr: rnd(-4, 4), c: e.b, s: rnd(4, 8), vida: rnd(1.6, 3) });
+  }
+}
+
+/* ---------- pétalas que escrevem ---------- */
+const figuras = {};
+function figura(cor) {
+  if (figuras[cor]) return figuras[cor];
+  const o = document.createElement("canvas"); o.width = o.height = 32;
+  const g = o.getContext("2d"); g.translate(16, 30); g.fillStyle = cor;
+  g.beginPath(); g.moveTo(0, 0);
+  g.bezierCurveTo(12, -6, 17, -28, 0, -28); g.bezierCurveTo(-17, -28, -12, -6, 0, 0); g.fill();
+  return figuras[cor] = o;
+}
+
+function pontos(desenha, n) {
+  const o = document.createElement("canvas"); o.width = Math.ceil(W); o.height = Math.ceil(H);
+  const g = o.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#000"; desenha(g);
+  const d = g.getImageData(0, 0, o.width, o.height).data;
+  let r = [];
+  for (let passo = 2; passo < 20; passo += .5) {
+    r = [];
+    for (let y = 0; y < o.height; y += passo) for (let x = 0; x < o.width; x += passo)
+      if (d[((y | 0) * o.width + (x | 0)) * 4 + 3] > 128) r.push([x, y]);
+    if (r.length <= n) break;
+  }
+  const base = r.length;
+  while (r.length < n && base) { const p = r[(Math.random() * base) | 0]; r.push([p[0] + rnd(-1, 1), p[1] + rnd(-1, 1)]); }
+  for (let i = r.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+}
+
+const quantas = () => W > 800 ? 1700 : 1150;
+function alvosNome() {
+  const r = pontos(g => {
+    g.font = '100px "Yeseva One", Georgia, serif';
+    const tam = Math.min(100 * (W * .9) / g.measureText(NOME).width, H * .26);
+    g.font = `${tam}px "Yeseva One", Georgia, serif`;
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(NOME, W / 2, H * .24);
+  }, quantas());
+  petalas.forEach((p, i) => { [p.tx, p.ty] = r[i % r.length]; });
+}
+const coracao = { x: 0, y: 0, r: 0 };
+function alvosCoracao() {
+  coracao.x = W / 2; coracao.y = H * .375; coracao.r = Math.min(W * .36, H * .19);
+  const r = pontos(g => {
+    g.beginPath();
+    for (let a = 0; a < TAU; a += .04) {
+      const x = 16 * Math.sin(a) ** 3, y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+      g.lineTo(coracao.x + x / 16 * coracao.r, coracao.y - y / 16 * coracao.r);
+    }
+    g.fill();
+  }, quantas());
+  petalas.forEach((p, i) => {
+    const q = r[i % r.length];
+    p.tx = q[0] + rnd(-4, 4); p.ty = q[1] + rnd(-4, 4);
+    p.rosa = ["#ffd9e2", "#ffb3c6", "#fff6f4", "#ff9cb8"][i % 4]; p.rubra = ["#ff2f55", "#e0163f", "#ff5673"][i % 3];
+  });
+}
+
+function criarPetalas() {
+  const fontes = flores.filter(f => f.grande);
+  petalas = Array.from({ length: quantas() }, (_, i) => {
+    const f = fontes[i % fontes.length];
+    return {
+      x: f.hx + rnd(-16, 16), y: f.hy + rnd(-16, 16), vx: rnd(-40, 40), vy: rnd(-50, 0), tx: 0, ty: 0,
+      r: rnd(0, TAU), vr: rnd(-1.2, 1.2), s: rnd(5.5, 9) * (W > 800 ? 1.35 : 1), c: CORES[ESPECIES.indexOf(f.e)],
+      espera: rnd(0, 1.7), f: rnd(0, 6)
+    };
+  });
+}
+
+let carga = 0, batida = 0, livre = false;
+function moverPetalas(dt) {
+  let escala = 1;
+  if (fase === "coracao") {
+    const seg = dedo.baixo && !coracao.cheio;
+    carga = clamp(carga + (seg ? dt / 4.6 : -dt / 5), 0, 1);
+    const antes = Math.floor(batida);
+    batida += dt * lerp(56, 152, carga) / 60;
+    if (Math.floor(batida) !== antes) { tum(.35 + carga * .5); if (seg && navigator.vibrate) navigator.vibrate(22 + carga * 30); }
+    const p = batida % 1;
+    escala = 1 + (.07 + carga * .06) * Math.exp(-7 * p) + (p > .24 ? .05 * Math.exp(-8 * (p - .24)) : 0);
+    if (carga >= 1 && !coracao.cheio) { coracao.cheio = true; transborda(); }
+  }
+  const raio = Math.min(W * .16, 90);
+  for (const p of petalas) {
+    if (p.espera > 0) { p.espera -= dt; p.y -= 12 * dt; continue; }
+    if (livre) {
+      p.vy += 26 * dt; p.vx += Math.sin(tempo * 1.4 + p.f) * 34 * dt;
+      p.vx *= 1 - .9 * dt; p.vy = Math.min(p.vy * (1 - .7 * dt), 70);
+      if (p.y > H + 20) { p.y = -20; p.x = rnd(0, W); p.vy = 20; if (Math.random() < .6) p.morta = true; }
+    } else {
+      const tx = fase === "coracao" ? coracao.x + (p.tx - coracao.x) * escala : p.tx;
+      const ty = fase === "coracao" ? coracao.y + (p.ty - coracao.y) * escala : p.ty;
+      const k = fase === "coracao" ? 60 : 26, atrito = fase === "coracao" ? 9 : 6.4;
+      p.vx += ((tx - p.x) * k - p.vx * atrito) * dt;
+      p.vy += ((ty - p.y) * k - p.vy * atrito) * dt;
+      const longe = Math.hypot(tx - p.x, ty - p.y);
+      if (longe > 60 && !calmo) { p.vx += Math.sin(tempo * 2 + p.f + p.y * .01) * 260 * dt; p.vy += Math.cos(tempo * 1.7 + p.f) * 200 * dt; }
+      if (fase === "nome") {
+        const dx = p.x - dedo.x, dy = p.y - dedo.y, d = Math.hypot(dx, dy);
+        if (d < raio && d > .1) { const f = (1 - d / raio) * 5200 * dt; p.vx += dx / d * f; p.vy += dy / d * f; }
+      }
+    }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.r += (p.vr + clamp(p.vx * .01, -4, 4)) * dt;
+  }
+  if (livre) petalas = petalas.filter(p => !p.morta);
+}
+function desenhaPetalas() {
+  const nivel = coracao.y + coracao.r * 1.06 - carga * coracao.r * 1.95;
+  for (const p of petalas) {
+    const cheia = (fase === "coracao" && p.ty > nivel) || p.vermelha;
+    const c = Math.cos(p.r) * dpr, s = Math.sin(p.r) * dpr;
+    ctx.setTransform(c, s, -s, c, p.x * dpr, p.y * dpr);
+    const t = fase === "coracao" ? p.s * 1.55 : p.s;
+    ctx.drawImage(figura(cheia ? p.rubra : fase === "coracao" ? p.rosa : p.c), -t / 2, -t / 2, t, t);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+/* ---------- céu e chão ---------- */
+const CEU = [
+  ["#9ccbf5", "#d3e5fb", "#fde6ea"],
+  ["#f9b3c2", "#ffcda9", "#ffe5a8"],
+  ["#1c1046", "#4c2478", "#cf5688"],
+  ["#ffbfd0", "#ffdcc4", "#fff0bf"]
+];
+const MORRO = [["#8fc9a0", "#5fae74", "#3f9358"], ["#c9a77c", "#7fa35c", "#4c8a4b"], ["#46296e", "#2c2f63", "#1d3f4c"], ["#d8c48d", "#86bb70", "#47995a"]];
+const tom = (tab, i) => { const a = Math.min(Math.floor(hora), 2); return mix(tab[a][i], tab[a + 1][i], hora - a); };
+
+function cenario() {
+  const g = ctx.createLinearGradient(0, 0, 0, H * .8);
+  g.addColorStop(0, tom(CEU, 0)); g.addColorStop(.55, tom(CEU, 1)); g.addColorStop(1, tom(CEU, 2));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  const noite = hora <= 1 ? 0 : hora <= 2 ? hora - 1 : 3 - hora;
+  if (noite > .3) {
+    ctx.fillStyle = "#fff6f4";
+    for (const e of estrelas) {
+      ctx.globalAlpha = clamp((noite - .3) / .7, 0, 1) * (.45 + .45 * Math.sin(tempo * 1.6 + e.f));
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  let sx, sy;
+  if (hora <= 2) { sx = lerp(.8, .62, hora / 2) * W; sy = lerp(.4, .7, Math.min(hora, 1)) * H + Math.max(0, hora - 1) * H * .35; }
+  else { sx = W / 2; sy = lerp(1.05, .66, hora - 2) * H; }
+  const R = Math.min(W, H) * (hora > 2 ? .24 : .15);
+  const b = ctx.createRadialGradient(sx, sy, R * .6, sx, sy, R * 3);
+  b.addColorStop(0, "rgba(255,244,200,.75)"); b.addColorStop(1, "rgba(255,244,200,0)");
+  ctx.fillStyle = b; ctx.globalAlpha = 1 - noite; ctx.beginPath(); ctx.arc(sx, sy, R * 3, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = "#fff3c4"; ctx.beginPath(); ctx.arc(sx, sy, R, 0, TAU); ctx.fill();
+
+  [[.7, .035, 3.1, 1.2], [.735, .022, 5, 3.4]].forEach(([y, a, f, d], i) => {
+    ctx.fillStyle = tom(MORRO, i); ctx.beginPath(); ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, H * y + Math.sin(x / W * f + d) * H * a);
+    ctx.lineTo(W, H); ctx.fill();
+  });
+  ctx.fillStyle = tom(MORRO, 2); ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, chao(x));
+  ctx.lineTo(W, H); ctx.fill();
+
+  const claro = mix("#6cc07a", "#2d6a68", noite), escuro = mix("#2f7f4b", "#143341", noite);
+  ctx.lineCap = "round";
+  for (const tomG of [0, 1]) {
+    ctx.strokeStyle = tomG ? claro : escuro; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (const l of grama) {
+      if ((l.c > .5) != tomG) continue;
+      const v = calmo ? 0 : Math.sin(tempo * 1.3 + l.x * .02 + l.f * .2) * 4;
+      ctx.moveTo(l.x, l.y); ctx.quadraticCurveTo(l.x, l.y - l.h * .6, l.x + v + (l.f - 3), l.y - l.h);
+    }
+    ctx.stroke();
+  }
+}
+
+/* ---------- quadro a quadro ---------- */
+let ultimo = performance.now();
+function quadro(agora) {
+  const dt = clamp((agora - ultimo) / 1000, 0, .12); ultimo = agora; tempo += dt;
+  const d = horaAlvo - hora; hora += Math.sign(d) * Math.min(Math.abs(d), dt * (horaAlvo > 1 ? .42 : .11));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cenario();
+  for (const f of flores) {
+    f.idade += dt;
+    if (f.hx && Math.hypot(dedo.x - f.hx, dedo.y - f.hy) < 60 * f.s) f.toque += clamp((f.hx - dedo.x) * .5, -14, 14) * dt * 8;
+    f.toque *= 1 - 3 * dt;
+    desenhaFlor(f);
+  }
+  for (let i = soltas.length - 1; i >= 0; i--) {
+    const p = soltas[i];
+    p.vida -= dt; if (p.vida <= 0) { soltas.splice(i, 1); continue; }
+    p.vy += 70 * dt; p.vx *= 1 - 1.4 * dt; p.vy *= 1 - 1.2 * dt;
+    p.x += (p.vx + Math.sin(tempo * 3 + p.r) * 14) * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+    ctx.save(); ctx.globalAlpha = clamp(p.vida, 0, 1); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+    ctx.drawImage(figura(p.c), -p.s, -p.s, p.s * 2, p.s * 2); ctx.restore();
+  }
+  if (petalas.length) { const n = Math.ceil(dt / .02) || 1; for (let i = 0; i < n; i++) moverPetalas(dt / n); desenhaPetalas(); }
+  requestAnimationFrame(quadro);
+}
+
+/* ---------- som, tocado na hora pelo próprio navegador ---------- */
+let ac, saida, mudo = false, proximo = 0, passoM = 0;
+const ACORDES = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [174.6, 261.6, 329.6, 440], [196, 293.7, 392, 493.9]];
+const MELODIA = [659.3, 784, 880, 1046.5, 987.8, 784, 1046.5];
+function ligarSom() {
+  if (ac) { if (ac.state !== "running" && !document.hidden) ac.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ac = new AC(); saida = ac.createGain(); saida.gain.value = mudo ? 0 : .8;
+  const eco = ac.createDelay(1), volta = ac.createGain(), leve = ac.createGain();
+  eco.delayTime.value = .33; volta.gain.value = .36; leve.gain.value = .35;
+  saida.connect(ac.destination); saida.connect(leve); leve.connect(eco); eco.connect(volta); volta.connect(eco); eco.connect(ac.destination);
+  proximo = ac.currentTime + .8;
+  setInterval(musica, 200);
+}
+function nota(freq, quando, vol, dur = 1.8) {
+  if (!ac || mudo) return;
+  for (const [m, v] of [[1, 1], [2, .22], [3.01, .07]]) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq * m; g.gain.setValueAtTime(0, quando);
+    g.gain.linearRampToValueAtTime(vol * v, quando + .008);
+    g.gain.exponentialRampToValueAtTime(.0001, quando + dur / m);
+    o.connect(g).connect(saida); o.start(quando); o.stop(quando + dur);
+  }
+}
+function musica() {
+  if (ac.state !== "running") return;
+  if (proximo < ac.currentTime) proximo = ac.currentTime + .05;
+  while (proximo < ac.currentTime + .5) {
+    const a = ACORDES[Math.floor(passoM / 8) % 4], i = [0, 2, 1, 3, 2, 1, 3, 2][passoM % 8];
+    if (fase !== "coracao") {
+      nota(a[i], proximo, .055);
+      if (passoM % 8 === 0) nota(a[0] / 2, proximo, .1, 3);
+      if (passoM % 8 === 4 && Math.random() < .6) nota(a[3] * 2, proximo, .03, 2.4);
+    }
+    passoM++; proximo += .36;
+  }
+}
+function tum(v) {
+  if (!ac || mudo) return;
+  for (const [atraso, f, k] of [[0, 74, 1], [.2, 60, .7]]) {
+    const q = ac.currentTime + atraso, o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(f * 1.9, q); o.frequency.exponentialRampToValueAtTime(f, q + .07);
+    g.gain.setValueAtTime(v * k, q); g.gain.exponentialRampToValueAtTime(.0001, q + .24);
+    o.connect(g).connect(ac.destination); o.start(q); o.stop(q + .26);
+  }
+}
+$("#som").onclick = () => {
+  mudo = !mudo; $("#som").setAttribute("aria-pressed", !mudo);
+  ligarSom(); if (saida) saida.gain.value = mudo ? 0 : .8;
+};
+document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+
+/* ---------- roteiro ---------- */
+let vez = 0;
+async function falar(titulo, texto) {
+  const eu = ++vez, el = $("#fala");
+  el.classList.add("some"); await espera(el.innerHTML ? 460 : 60);
+  if (eu !== vez) return;
+  el.innerHTML = ""; const h = document.createElement("h1"); h.textContent = titulo; el.append(h);
+  if (texto) for (const t of [].concat(texto)) { const p = document.createElement("p"); p.textContent = t; el.append(p); }
+  el.classList.remove("some");
+}
+function botoes(...lista) {
+  const a = $("#acoes"); a.innerHTML = "";
+  lista.forEach(([rotulo, acao, leve], i) => {
+    const b = document.createElement(typeof acao === "string" ? "a" : "button");
+    b.textContent = rotulo; b.style.animationDelay = i * .12 + "s"; if (leve) b.className = "leve";
+    if (typeof acao === "string") { b.href = acao; b.target = "_blank"; b.rel = "noopener"; } else b.onclick = () => acao(b);
+    a.append(b);
+  });
+}
+function mudar(f) { fase = f; document.body.dataset.fase = f; }
+
+let plantadas = 0, liberado = 0;
+function inicio() {
+  $("#nome").innerHTML = [...NOME].map(l => `<span><i>${l}</i></span>`).join("");
+  falar(`${NOME}, toca no chão.`, "Onde você tocar, nasce uma flor. São sete, e cada uma tem uma coisa pra te dizer.");
+}
+function tocarJardim(x, y) {
+  const agora = performance.now();
+  if (plantadas >= NOME.length || agora < liberado) {
+    if (flores.length < 130) { plantar(x, y, (Math.random() * 7) | 0, false); if (ac) nota(MELODIA[(Math.random() * 7) | 0], ac.currentTime, .05, 1); }
+    return;
+  }
+  if (fase === "inicio") mudar("flores");
+  const i = plantadas++;
+  liberado = agora + 2100;
+  plantar(x, y, i, true);
+  if (ac) { nota(MELODIA[i], ac.currentTime + .65, .2, 2.4); nota(MELODIA[i] / 2, ac.currentTime + .65, .12, 2.4); }
+  horaAlvo = plantadas / NOME.length;
+  setTimeout(() => $("#nome").children[i].classList.add("aberta"), 700);
+  falar(FRASES[i]);
+  if (plantadas === NOME.length) setTimeout(() => botoes(["Deixar anoitecer", escreverNome]), 3400);
+}
+
+async function escreverNome() {
+  botoes(); mudar("nome"); vez++; $("#fala").classList.add("some");
+  horaAlvo = 2; document.body.classList.add("noite");
+  await Promise.race([document.fonts.load('80px "Yeseva One"', NOME), espera(1500)]).catch(() => {});
+  criarPetalas(); alvosNome();
+  await espera(3600);
+  falar("Sete flores, e todas elas só sabem escrever o seu nome.", "Passa o dedo nas pétalas. Elas sempre voltam pra você.");
+  await espera(5200);
+  botoes(["Agora vem cá", irCoracao]);
+}
+
+let dica = 0;
+async function irCoracao() {
+  botoes(); mudar("coracao"); alvosCoracao(); carga = 0; coracao.cheio = false; dedo.baixo = false;
+  falar("Esse aqui é o meu.", "Segura ele um pouquinho.");
+}
+async function transborda() {
+  falar("É assim que ele fica quando você aparece.");
+  if (ac) MELODIA.forEach((n, i) => nota(n, ac.currentTime + i * .09, .13, 2.6));
+  if (navigator.vibrate) navigator.vibrate([40, 60, 120]);
+  await espera(3300);
+  livre = true;
+  for (const p of petalas) {
+    const a = Math.atan2(p.y - coracao.y, p.x - coracao.x), v = rnd(120, 520);
+    p.vermelha = true; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 120;
+  }
+  tum(.9); mudar("pergunta");
+  await espera(1500);
+  falar("Fica comigo em todos os próximos amanheceres?");
+  await espera(900);
+  const pensar = ["Pensou?", "Eu espero", "Tô aqui ainda", "Fico, vai"]; let n = 0;
+  botoes(["Fico", amanhecer], ["Deixa eu pensar", b => {
+    if (n >= pensar.length) return amanhecer();
+    b.textContent = pensar[n++];
+    b.previousSibling.style.transform = `scale(${1 + n * .035})`;
+    if (ac) nota(MELODIA[n], ac.currentTime, .12, 1.2);
+  }, true]);
+}
+
+async function amanhecer() {
+  botoes(); mudar("fim"); vez++; $("#fala").classList.add("some"); horaAlvo = 3;
+  if (ac) [...MELODIA, 1318.5].forEach((n, i) => nota(n, ac.currentTime + i * .14, .15, 3));
+  const total = Math.round(clamp(W / 9, 38, 90));
+  for (let i = 0; i < total; i++) setTimeout(() => {
+    const x = rnd(8, W - 8), g = chao(x);
+    plantar(x, rnd(g, H * .96), (Math.random() * 7) | 0, false);
+    flores.forEach(f => { if (!f.grande && !f.maior) { f.maior = true; f.t = rnd(.5, .85); } });
+  }, 500 + i * 60);
+  await espera(2100);
+  document.body.classList.remove("noite");
+  falar("Então tá combinado.", ["Você me dá os seus dias e eu cuido pra não faltar flor em nenhum deles.", `Te amo, ${NOME}.`, ASSINATURA]);
+  await espera(4200);
+  botoes([`Responder pro ${ASSINATURA}`, "https://wa.me/?text=" + encodeURIComponent("Fico. Em todos os amanheceres. 🌺")], ["Ver de novo", () => location.reload(), true]);
+}
+
+/* ---------- toque, mouse e teclado ---------- */
+cv.addEventListener("pointerdown", e => {
+  ligarSom(); dedo.x = e.clientX; dedo.y = e.clientY; dedo.baixo = true;
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  if (fase === "inicio" || fase === "flores" || fase === "fim") tocarJardim(e.clientX, e.clientY);
+});
+cv.addEventListener("pointermove", e => { dedo.x = e.clientX; dedo.y = e.clientY; });
+const solta = e => {
+  if (fase === "coracao" && dedo.baixo && carga > .12 && !coracao.cheio) falar(["Não solta ainda.", "Mais um pouquinho.", "Segura até encher."][dica++ % 3], "Segura o coração até ele ficar todo vermelho.");
+  dedo.baixo = false; if (!e || e.pointerType !== "mouse") dedo.x = dedo.y = -999;
+};
+addEventListener("pointerup", solta); addEventListener("pointercancel", solta);
+addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("keydown", e => {
+  if (e.key !== " " && e.key !== "Enter") return;
+  e.preventDefault(); ligarSom();
+  if (fase === "coracao") dedo.baixo = true;
+  else if (!e.repeat && (fase === "inicio" || fase === "flores" || fase === "fim")) tocarJardim(rnd(40, W - 40), H * .85);
+});
+cv.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") solta(); });
+addEventListener("resize", medir);
+
+medir(); inicio(); requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
